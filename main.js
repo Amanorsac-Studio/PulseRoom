@@ -2,6 +2,54 @@ const { app, BrowserWindow, shell, ipcMain } = require('electron');
 const path = require('path');
 const license = require('./license/client');
 
+/* ---------- DevTools, deliberately gated ----------------------------
+   This has to work in a PACKAGED build, because the question it exists
+   to answer - what six blurred glass layers cost during a scroll - can
+   only be measured where the app actually ships. A dev run and a
+   browser tab both lie about it.
+
+   It is therefore NOT on by default once packaged. preload.js exposes
+   the licence bridge to the renderer, so a customer build that hands
+   out an inspector on F12 is something we would have to explain later.
+   Three ways in, every one of them deliberate:
+
+     - any unpackaged run (npm start)
+     - PULSEROOM_DEVTOOLS=1 in the environment
+     - --devtools on the command line
+
+   None is reachable by accident from a Start Menu shortcut.
+   -------------------------------------------------------------------- */
+const DEVTOOLS_ALLOWED =
+  !app.isPackaged ||
+  process.env.PULSEROOM_DEVTOOLS === '1' ||
+  process.argv.includes('--devtools');
+
+function wireDevTools(win) {
+  if (!DEVTOOLS_ALLOWED) return;
+
+  win.webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown') return;
+
+    const wants =
+      input.key === 'F12' ||
+      (input.key.toLowerCase() === 'i' && input.shift && (input.control || input.meta));
+    if (!wants) return;
+
+    event.preventDefault();
+    const wc = win.webContents;
+    if (wc.isDevToolsOpened()) {
+      wc.closeDevTools();
+      return;
+    }
+    /* Detached, not docked. Docking resizes the window, which reflows the
+       layout being measured - the numbers would then describe a window
+       nobody uses. */
+    wc.openDevTools({ mode: 'detach' });
+  });
+
+  console.log('[PulseRoom] DevTools enabled - F12 or Ctrl/Cmd+Shift+I');
+}
+
 function createWindow() {
   const win = new BrowserWindow({
     width: 1280,
@@ -20,6 +68,8 @@ function createWindow() {
   });
 
   win.loadFile('index.html');
+
+  wireDevTools(win);
 
   // Push license changes to the window. Section 7: the interface follows the
   // flag, so the window is told rather than asked to poll.
