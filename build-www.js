@@ -6,7 +6,7 @@ const fs = require('fs');
    stylesheet to the page means adding it here — the check below refuses to
    build if the two ever disagree, because the failure otherwise is a page that
    launches on the phone with a missing dependency and no error anyone sees. */
-const ASSETS = ['index.html', 'styles.css', 'ask.css', 'license.css',
+const ASSETS = ['index.html', 'styles.css', 'ask.css', 'license.css', 'glass.css',
                 'answers.js', 'app.js', 'ask.js', 'license.js', 'icon.png'];
 
 /* preload.js and license/ are deliberately NOT here. They are the Electron

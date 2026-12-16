@@ -1,0 +1,312 @@
+/* ============================================================
+   PulseRoom — Liquid Glass, behind body.glass
+   ------------------------------------------------------------
+   Every rule here is scoped to body.glass. Remove the class and
+   the app is byte-for-byte the app it was: this file overrides,
+   it never redefines. Toggle it with Ctrl/Cmd + Shift + G; the
+   choice is remembered in localStorage under "pulseroom.glass".
+
+   THE RULE THIS FILE FOLLOWS
+   Glass is chrome. It is never the page.
+   Translucent:  sidebar, tempo bar, tab bar, More sheet,
+                 activation overlay, toast, drop target.
+   Stays solid:  .card, .ask-row, .ask-answer, every table and
+                 every chart — anything holding a number. A value
+                 that shifts with whatever scrolls behind it is a
+                 value you have to read twice, and this app is
+                 read mid-session with a deadline.
+
+   Second rule, from the same source: never stack a light
+   translucent surface on another. Controls that sit ON glass
+   (TAP, DETECT, the multipliers) get a flat tint and no blur of
+   their own.
+   ============================================================ */
+
+body.glass {
+  /* The material. One gradient, one rim, one blur. */
+  --glass:      rgba(255, 255, 255, 0.10);
+  --glass-2:    rgba(255, 255, 255, 0.035);
+  --glass-rim:  rgba(255, 255, 255, 0.18);
+  --glass-line: rgba(255, 255, 255, 0.12);
+  --glass-blur: 30px;
+  --glass-sat:  175%;
+
+  /* Bigger surfaces read as thicker, so the sidebar carries its own
+     heavier mix rather than sharing the toolbar's. */
+  --glass-deep-1: rgba(26, 31, 41, 0.62);
+  --glass-deep-2: rgba(11, 13, 18, 0.48);
+
+  --glass-drop: 0 20px 44px -22px rgba(0, 0, 0, 0.95);
+}
+
+/* ---------- ambient light ----------------------------------
+   Glass over a flat #0A0B0E is invisible: there is nothing to
+   refract. These two blooms are not decoration, they are the
+   only reason the material can be seen at all. They sit on the
+   canvas behind every panel, cost one composited layer each,
+   and never move.
+   ------------------------------------------------------------ */
+body.glass::before,
+body.glass::after {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  border-radius: 50%;
+  pointer-events: none;
+  filter: blur(30px);
+}
+body.glass::before {
+  left: -12vw;
+  top: 26vh;
+  width: 62vw;
+  height: 62vw;
+  background: radial-gradient(circle,
+              rgba(var(--accent-rgb), 0.30),
+              rgba(var(--accent-rgb), 0) 68%);
+}
+body.glass::after {
+  right: -8vw;
+  top: -22vh;
+  width: 58vw;
+  height: 58vw;
+  background: radial-gradient(circle,
+              rgba(95, 157, 255, 0.26),
+              rgba(95, 157, 255, 0) 68%);
+}
+
+/* ---------- sidebar: the heaviest material ------------------
+   It divides the window, so it is the thickest surface in the
+   app and the only one with a lit inside corner.
+   ------------------------------------------------------------ */
+body.glass .sidebar {
+  background: linear-gradient(170deg, var(--glass-deep-1), var(--glass-deep-2));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  border-right: 1px solid var(--glass-line);
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.055);
+}
+
+/* Vibrancy: over a surface whose backdrop changes, flat grey text
+   loses its footing. Lift the resting colour and the weight a
+   touch rather than leaving --text-2 to fend for itself. */
+body.glass .nav-item        { color: #A6ADBA; }
+body.glass .nav-item.active { background: linear-gradient(100deg,
+                              rgba(255, 255, 255, 0.11),
+                              rgba(255, 255, 255, 0.045));
+                              box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16); }
+body.glass .sidebar-foot    { border-top-color: var(--glass-line); }
+
+/* ---------- tempo bar --------------------------------------
+   Kept in the flex flow rather than floated over the content.
+   Floating it properly means position:absolute plus a matching
+   padding on .content, and .content.fit-mode measures its own
+   height — that interaction is worth a separate change, not a
+   silent one. A margin and a radius buy most of the look with
+   none of the layout risk.
+   ------------------------------------------------------------ */
+body.glass .tempo-bar {
+  margin: 12px 16px 0;
+  padding: 12px 20px;
+  border: 1px solid var(--glass-line);
+  border-bottom: 1px solid var(--glass-line);
+  border-radius: 16px;
+  background: linear-gradient(150deg, var(--glass), var(--glass-2));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  box-shadow: inset 0 1px 0 var(--glass-rim), var(--glass-drop);
+}
+/* .content.ask-mode sets padding:0 so the Ask columns own their own
+   scrolling. body.glass .content outranks it, so it has to stand aside. */
+body.glass .content:not(.ask-mode) { padding-top: 22px; }
+
+/* Controls sitting ON the glass: tinted, never blurred again. */
+body.glass .tap-btn,
+body.glass .mult-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: var(--glass-line);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+}
+body.glass .tap-btn:hover,
+body.glass .mult-btn:hover { background: rgba(255, 255, 255, 0.10); }
+body.glass .step-btn:hover { background: rgba(255, 255, 255, 0.10); }
+body.glass .bpm-input {
+  border-left-color: rgba(255, 255, 255, 0.10);
+  border-right-color: rgba(255, 255, 255, 0.10);
+}
+body.glass .ro-cap,
+body.glass .tempo-label,
+body.glass .tempo-unit { color: #9AA2B0; }
+
+/* ---------- toast ------------------------------------------- */
+body.glass .toast {
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.05));
+  backdrop-filter: blur(22px) saturate(var(--glass-sat));
+  -webkit-backdrop-filter: blur(22px) saturate(var(--glass-sat));
+  border-color: var(--glass-line);
+  box-shadow: inset 0 1px 0 var(--glass-rim), 0 14px 32px -16px rgba(0, 0, 0, 1);
+}
+
+/* ---------- drop target ------------------------------------- */
+body.glass .drop-overlay {
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+}
+body.glass .drop-box {
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.04));
+  border-color: var(--glass-line);
+  box-shadow: inset 0 1px 0 var(--glass-rim), 0 30px 60px -28px rgba(0, 0, 0, 1);
+}
+
+/* ---------- activation overlay -------------------------------
+   A modal task, so it keeps its dimming scrim and simply blurs
+   the app it is gating harder than before.
+   ------------------------------------------------------------ */
+body.glass .lic {
+  backdrop-filter: blur(26px) saturate(140%);
+  -webkit-backdrop-filter: blur(26px) saturate(140%);
+}
+body.glass .lic-aside {
+  background: linear-gradient(170deg, var(--glass-deep-1), var(--glass-deep-2));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.055);
+}
+
+/* ============================================================
+   PHONE
+   ============================================================ */
+@media (max-width: 820px) {
+
+  body.glass .tempo-bar {
+    /* Edge to edge here. A floating slab under the notch reads as
+       a card that failed to reach the top, not as chrome. */
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    border-bottom: 0.5px solid var(--glass-line);
+    padding: calc(env(safe-area-inset-top) + 10px) 16px 12px;
+    background: linear-gradient(170deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.03));
+    box-shadow: inset 0 1px 0 var(--glass-rim);
+  }
+  body.glass .content:not(.ask-mode) { padding-top: 20px; }
+
+  body.glass .tempo-controls {
+    background: rgba(10, 12, 16, 0.42);
+    border-color: var(--glass-line);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  }
+
+  /* The tab bar becomes a floating pill, with the list running
+     beneath it. The bar already overlays content today (it is
+     position:fixed), so nothing newly disappears behind it. */
+  body.glass .tabbar {
+    left: 12px;
+    right: 12px;
+    bottom: calc(env(safe-area-inset-bottom) + 12px);
+    padding-bottom: 0;
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    border-radius: 22px;
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.125), rgba(255, 255, 255, 0.045));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22),
+                0 24px 48px -20px rgba(0, 0, 0, 1);
+    overflow: hidden;
+  }
+  body.glass .tab { color: #9AA2B0; }
+
+  /* Content stops level with the pill instead of 86px up, so a
+     scroll genuinely passes under the material. Ask owns its own
+     scrollers, so it is given the same clearance separately. */
+  body.glass .content:not(.ask-mode) {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+  body.glass .ask-scroll,
+  body.glass .ask-answer {
+    padding-bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+  body.glass .toast   { bottom: calc(88px + env(safe-area-inset-bottom)); }
+
+  body.glass .sheet {
+    background: linear-gradient(170deg, rgba(30, 35, 46, 0.86), rgba(16, 19, 26, 0.82));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+    border-top: 1px solid var(--glass-line);
+    box-shadow: inset 0 1px 0 var(--glass-rim), 0 -20px 50px -20px rgba(0, 0, 0, 1);
+  }
+  body.glass .sheet-item {
+    background: rgba(255, 255, 255, 0.06);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+}
+
+/* ============================================================
+   FALLBACKS — all three are mandatory, not optional polish.
+   ============================================================ */
+
+/* 1. No backdrop-filter at all (older Chromium, GPU blocklists).
+      Without this the surfaces become flat 10%-white films over
+      a dark background and the app loses every edge it had. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  body.glass::before,
+  body.glass::after { display: none; }
+  body.glass .sidebar,
+  body.glass .lic-aside { background: linear-gradient(180deg, #10131a, #0d1016); }
+  body.glass .tempo-bar,
+  body.glass .tabbar,
+  body.glass .sheet,
+  body.glass .toast,
+  body.glass .drop-box { background: var(--panel-2); }
+}
+
+/* 2. The user has asked the system for less transparency. Raise the
+      fill, drop the blur, keep the shape. */
+@media (prefers-reduced-transparency: reduce) {
+  body.glass::before,
+  body.glass::after { display: none; }
+  body.glass .sidebar,
+  body.glass .tempo-bar,
+  body.glass .tabbar,
+  body.glass .sheet,
+  body.glass .toast,
+  body.glass .drop-box,
+  body.glass .lic-aside {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  body.glass .sidebar,
+  body.glass .lic-aside { background: linear-gradient(180deg, #10131a, #0d1016); }
+  body.glass .tempo-bar,
+  body.glass .tabbar,
+  body.glass .sheet,
+  body.glass .toast,
+  body.glass .drop-box { background: var(--panel-2); }
+  body.glass .lic { backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+
+/* 3. More contrast: near-solid with a defined border. The 11px
+      labels in this app were measured against a known surface;
+      on glass that surface stops being known, so here it is made
+      known again. */
+@media (prefers-contrast: more) {
+  body.glass::before,
+  body.glass::after { display: none; }
+  body.glass .sidebar,
+  body.glass .tempo-bar,
+  body.glass .tabbar,
+  body.glass .sheet,
+  body.glass .toast,
+  body.glass .drop-box,
+  body.glass .lic-aside {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: #0E1014;
+    border: 1px solid rgba(255, 255, 255, 0.34);
+    box-shadow: none;
+  }
+  body.glass .nav-item,
+  body.glass .tab,
+  body.glass .ro-cap,
+  body.glass .tempo-label,
+  body.glass .tempo-unit { color: var(--text); }
+}

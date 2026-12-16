@@ -29,6 +29,30 @@ const state = {
 const $  = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
+/* ---------- Liquid Glass, off by default ---------------------
+   glass.css is override-only and scoped to body.glass, so this
+   class is the whole feature switch. Applied here rather than on
+   DOMContentLoaded because the scripts sit at the end of <body>
+   and block the first paint, which means no flash of the plain
+   interface on the way in.
+   localStorage is absent in no sane host, but a packaged app that
+   throws on startup is worse than one that forgets a preference,
+   so every access is guarded. */
+const GLASS_KEY = 'pulseroom.glass';
+
+function glassOn() {
+  /* #glass turns it on where there is no keyboard to press — the phone
+     builds and the browser preview. */
+  if (/(^|[#&])glass\b/.test(location.hash)) return true;
+  try { return localStorage.getItem(GLASS_KEY) === '1'; } catch { return false; }
+}
+function setGlass(on) {
+  document.body.classList.toggle('glass', on);
+  try { localStorage.setItem(GLASS_KEY, on ? '1' : '0'); } catch { /* not fatal */ }
+  return on;
+}
+setGlass(glassOn());
+
 const TOUCH = matchMedia('(pointer: coarse)').matches;
 const tapWord = TOUCH ? 'Tap' : 'Click';
 
@@ -1621,6 +1645,15 @@ $('#tapBtn').addEventListener('click', tap);
 
 document.addEventListener('keydown', e => {
   if (e.key === 't' && document.activeElement.tagName !== 'INPUT') tap();
+
+  /* Ctrl/Cmd + Shift + G flips the glass. e.code, not e.key, because
+     with Shift held e.key is "G" on a US layout and something else
+     entirely on several others. */
+  if (e.code === 'KeyG' && e.shiftKey && (e.ctrlKey || e.metaKey)) {
+    e.preventDefault();
+    toast(setGlass(!document.body.classList.contains('glass'))
+      ? 'Liquid Glass on' : 'Liquid Glass off');
+  }
 });
 
 /* ---------- phone navigation: tab bar + "More" sheet ---------- */
