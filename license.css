@@ -280,6 +280,13 @@ body.lic-unknown .app { visibility: hidden; }
   gap: 2px;
   align-items: flex-start;
 }
+/* A class selector beats the browser's own [hidden] { display: none }, so
+   the display:flex above kept this row on screen permanently - including on
+   iOS, which ships with no licensing at all and no bridge to drive it. The
+   CI iPad screenshot shows the sidebar claiming "Licensed on this machine"
+   over a Deactivate button that could never do anything. */
+.lic-seat[hidden] { display: none; }
+
 .lic-seat > span {
   font-size: 11px;
   letter-spacing: 0.03em;
