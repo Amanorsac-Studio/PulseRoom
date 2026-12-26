@@ -1332,21 +1332,56 @@ function renderReference() {
   ];
   const cur = TABS.find(t => t.k === state.refTab) || TABS[0];
 
+  /* The tabs above exist because four stacked tables ran to twice the height
+     of a laptop window. That reasoning is about how much room there is, not
+     about the content, and it stops holding on a tall screen: measured on an
+     iPad in portrait, one table filled 54% of the display and left 597px of
+     nothing under it. So the tables stack where there is room and stay
+     tabbed where there is not. The desktop path is untouched - no laptop is
+     1000px tall in the content area. */
+  const roomy = matchMedia('(min-height: 1000px)').matches && innerWidth > 820;
+
+  const panel = t => `
+    <div class="card ref-panel" style="--accent:var(--c-reference)">
+      <div class="card-title">${t.title}</div>
+      <div class="card-sub">${t.sub}</div>
+      ${t.body}
+    </div>`;
+
   $('#page-reference').innerHTML = `
     <div class="page-head">
       <h1 class="page-title">Reference <span class="tint" style="--accent:var(--c-reference)">Tables</span></h1>
-      <p class="page-desc">The numbers producers look up constantly, one table at a time.</p>
+      <p class="page-desc">${roomy
+        ? 'The numbers producers look up constantly.'
+        : 'The numbers producers look up constantly, one table at a time.'}</p>
     </div>
-
+` + (roomy ? TABS.map(panel).join('\n') : `
     <div class="seg ref-seg" id="refSeg" style="--accent:var(--c-reference)">
       ${TABS.map(t => `<button data-t="${t.k}" class="${t.k === cur.k ? 'on' : ''}">${t.label}</button>`).join('')}
     </div>
 
-    <div class="card ref-panel" style="--accent:var(--c-reference)">
-      <div class="card-title">${cur.title}</div>
-      <div class="card-sub">${cur.sub}</div>
-      ${cur.body}
-    </div>`;
+    ${panel(cur)}`);
+
+  /* Rotating an iPad crosses that threshold, so the page has to be rebuilt
+     when it does - but only then. A resize handler that re-rendered on every
+     pixel would throw away the scroll position while a finger was still on
+     the screen. Registered once, and it redraws only while Reference is the
+     page being looked at. */
+  renderReference._roomy = roomy;
+  if (!renderReference._watching) {
+    renderReference._watching = true;
+    addEventListener('resize', () => {
+      const now = matchMedia('(min-height: 1000px)').matches && innerWidth > 820;
+      if (now === renderReference._roomy) return;
+      if (document.getElementById('page-reference')?.classList.contains('active')) {
+        renderReference();
+      } else {
+        renderReference._roomy = now;   // redrawn on the way back in
+      }
+    });
+  }
+
+  if (roomy) return;
 
   $('#refSeg').addEventListener('click', e => {
     const b = e.target.closest('button');
