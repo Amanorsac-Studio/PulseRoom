@@ -52,8 +52,18 @@ jobs:
           # absent the build still runs, unsigned, and says so loudly.
           CSC_LINK: ${{ secrets.WIN_CERT_P12 }}
           CSC_KEY_PASSWORD: ${{ secrets.WIN_CERT_PASSWORD }}
+          IS_RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') }}
         run: |
           if [ -z "$CSC_LINK" ]; then
+            # A warning is enough for a build we are only testing with. It is
+            # not enough for one that reaches a buyer: SEC-9 requires Windows
+            # installers to be code-signed, and an unsigned release ships a
+            # SmartScreen warning to every person who downloads it. Tagged
+            # builds therefore stop here rather than quietly producing one.
+            if [ "$IS_RELEASE" = "true" ]; then
+              echo "::error title=Unsigned release refused::WIN_CERT_P12 is not set, so this installer would be unsigned. SEC-9 does not allow that for a release. Add the certificate as an organisation secret, or build without a v* tag if this is only a test."
+              exit 1
+            fi
             echo "::warning title=Unsigned::WIN_CERT_P12 is not set - this installer is UNSIGNED and will trigger SmartScreen"
             export CSC_IDENTITY_AUTO_DISCOVERY=false
           fi

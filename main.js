@@ -11,18 +11,22 @@ const license = require('./license/client');
    It is therefore NOT on by default once packaged. preload.js exposes
    the licence bridge to the renderer, so a customer build that hands
    out an inspector on F12 is something we would have to explain later.
-   Three ways in, every one of them deliberate:
+   Two ways in, both deliberate:
 
      - any unpackaged run (npm start)
      - PULSEROOM_DEVTOOLS=1 in the environment
-     - --devtools on the command line
 
-   None is reachable by accident from a Start Menu shortcut.
+   Neither is reachable by accident from a Start Menu shortcut, and
+   neither survives being handed to someone as a file or a shortcut.
    -------------------------------------------------------------------- */
 const DEVTOOLS_ALLOWED =
   !app.isPackaged ||
-  process.env.PULSEROOM_DEVTOOLS === '1' ||
-  process.argv.includes('--devtools');
+  process.env.PULSEROOM_DEVTOOLS === '1';
+/* The --devtools argv flag was removed before the signed builds shipped. A
+   flag is the first thing a curious buyer tries, and it travels: it survives
+   a shortcut's Target field, a pinned taskbar item and a dragged-on file.
+   An environment variable has to be set deliberately, which is the whole
+   point - this exists to measure our own paint cost, not to be found. */
 
 function wireDevTools(win) {
   if (!DEVTOOLS_ALLOWED) return;
