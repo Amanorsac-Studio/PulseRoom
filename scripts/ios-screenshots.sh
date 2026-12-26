@@ -62,6 +62,35 @@ normalise() {             # $1 file  $2 accepted sizes  $3 fallback target
   echo "$cur -> $3"
 }
 
+# A screenshot job that never asks whether the app is still running cannot
+# tell a working screen from a crashed one - it captures a black PNG and goes
+# green. Apple rejected 1.0 (28) for crashing after launch and this job passed
+# on the same commit. So check, and when the app is gone hand back the
+# simulator's own crash report instead of a colour. This is the substitute for
+# the physical device we do not have.
+CRASH_DIR="$HOME/Library/Logs/DiagnosticReports"
+assert_alive() {                      # $1 udid   $2 what, for the message
+  local udid="$1" what="$2" newest services
+  services="$(xcrun simctl spawn "$udid" launchctl list 2>/dev/null || true)"
+  # If the query itself gave nothing back we cannot tell running from crashed.
+  # Say so and carry on: a check that fails the build when it is the check
+  # that broke would be worse than no check at all.
+  if [ -z "$services" ]; then
+    echo "  (could not read the simulator process list - liveness unverified on $what)"
+    return 0
+  fi
+  case "$services" in *"$BUNDLE_ID"*) return 0 ;; esac
+  echo "::error::PulseRoom was gone within seconds of launching on $what - this is the crash App Review reports"
+  newest="$(ls -t "$CRASH_DIR"/*.ips 2>/dev/null | head -1 || true)"
+  if [ -n "$newest" ]; then
+    echo "--- $(basename "$newest") ---"
+    head -60 "$newest"
+  else
+    echo "(no crash report found under $CRASH_DIR)"
+  fi
+  return 1
+}
+
 shoot_device() {          # $1 device-type|name   $2 label   $3.. pages
   local spec="$1"; shift
   local label="$1"; shift
@@ -89,6 +118,7 @@ PY
     xcrun simctl install "$udid" "$APP"
     xcrun simctl launch "$udid" "$BUNDLE_ID" >/dev/null
     sleep 6
+    assert_alive "$udid" "$label/$page" || exit 1
     local file="$OUT/${label}-${n}-${page}.png"
     xcrun simctl io "$udid" screenshot "$file" >/dev/null 2>&1
     xcrun simctl terminate "$udid" "$BUNDLE_ID" >/dev/null 2>&1 || true

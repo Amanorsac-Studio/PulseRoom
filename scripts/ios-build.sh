@@ -61,6 +61,18 @@ if [ -f "$PLIST_APP" ]; then
   set_str NSCameraUsageDescription \
     "PulseRoom does not take photos. iOS asks for this before it will show you the file picker."
   echo "Declared the four privacy usage strings the file picker can reach"
+
+  # Read them straight back. A usage string that silently failed to write is
+  # indistinguishable from one that was never set, right up until a reviewer
+  # taps DETECT and the process dies.
+  for k in NSAppleMusicUsageDescription NSPhotoLibraryUsageDescription \
+           NSMicrophoneUsageDescription NSCameraUsageDescription; do
+    /usr/libexec/PlistBuddy -c "Print :$k" "$PLIST_APP" >/dev/null 2>&1 || {
+      echo "::error::$k is missing from Info.plist - the file picker would terminate the app"
+      exit 1
+    }
+  done
+  echo "Verified all four are readable back from the plist"
 fi
 # Apple rejects any build without a 1024x1024 marketing icon, so fail here
 # rather than after an upload and a review cycle.
