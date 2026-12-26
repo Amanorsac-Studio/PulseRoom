@@ -38,6 +38,29 @@ PLIST_APP="App/Info.plist"
 if [ -f "$PLIST_APP" ]; then
   /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" "$PLIST_APP" 2>/dev/null     || /usr/libexec/PlistBuddy -c "Set :ITSAppUsesNonExemptEncryption false" "$PLIST_APP"
   echo "Declared ITSAppUsesNonExemptEncryption = false"
+
+  # Privacy usage strings. The app asks for none of these itself, but DETECT
+  # opens <input type="file">, and iOS decides on its own which pickers to
+  # offer behind that sheet - Files, Photos, Camera, Music. Tapping a source
+  # whose usage string is missing does not fail politely: iOS terminates the
+  # process, which a reviewer sees, and reports, as a crash. Build 1.0 (28)
+  # shipped with none of these set.
+  #
+  # The strings are written as a user reads them, because Apple shows them in
+  # the permission sheet verbatim.
+  set_str() {
+    /usr/libexec/PlistBuddy -c "Add :$1 string $2" "$PLIST_APP" 2>/dev/null \
+      || /usr/libexec/PlistBuddy -c "Set :$1 $2" "$PLIST_APP"
+  }
+  set_str NSAppleMusicUsageDescription \
+    "PulseRoom reads an audio file you choose, only to work out its tempo. Nothing is played, copied or sent anywhere."
+  set_str NSPhotoLibraryUsageDescription \
+    "PulseRoom reads an audio or video file you choose, only to work out its tempo. Nothing is copied or sent anywhere."
+  set_str NSMicrophoneUsageDescription \
+    "PulseRoom does not record. iOS asks for this before it will show you the file picker."
+  set_str NSCameraUsageDescription \
+    "PulseRoom does not take photos. iOS asks for this before it will show you the file picker."
+  echo "Declared the four privacy usage strings the file picker can reach"
 fi
 # Apple rejects any build without a 1024x1024 marketing icon, so fail here
 # rather than after an upload and a review cycle.

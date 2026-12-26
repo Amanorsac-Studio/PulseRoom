@@ -53,6 +53,53 @@ function setGlass(on) {
 }
 setGlass(glassOn());
 
+/* ---------- never a blank screen -----------------------------
+   On a phone there is no console to open. If something throws
+   before the first page renders, the app is a black rectangle
+   and nobody - a buyer or an App Review tester - can say what
+   went wrong or what to do next.
+
+   Only a failure that left nothing on screen takes over the
+   view; anything later is a toast, because replacing a working
+   interface over one bad answer would be worse than the bug.
+   -------------------------------------------------------------- */
+function reportFatal(what) {
+  const content = document.getElementById('content');
+  const painted = content && content.querySelector('.card, .ask-row, .page.active *');
+  if (painted) {
+    if (typeof toast === 'function') toast('Something went wrong on that screen');
+    return;
+  }
+  if (!content || document.getElementById('fatal')) return;
+  const box = document.createElement('div');
+  box.id = 'fatal';
+  box.setAttribute('role', 'alert');
+  box.style.cssText =
+    'position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;' +
+    'align-items:center;justify-content:center;gap:12px;padding:32px;' +
+    'background:#0A0B0E;color:#ECEEF3;font-family:inherit;text-align:center';
+  const h = document.createElement('p');
+  h.style.cssText = 'margin:0;font-size:17px;font-weight:600';
+  h.textContent = 'PulseRoom could not start';
+  const p = document.createElement('p');
+  p.style.cssText = 'margin:0;font-size:13.5px;line-height:1.5;color:#99A0AD;max-width:34ch';
+  p.textContent = 'Close the app completely and open it again. If it keeps happening, '
+                + 'send us the line below and we will fix it.';
+  const code = document.createElement('p');
+  code.style.cssText =
+    'margin:0;font-family:' + 'monospace' + ';font-size:11.5px;color:#858D9F;' +
+    'max-width:40ch;word-break:break-word';
+  /* textContent, never innerHTML: the message can carry a file path or a
+     fragment of whatever threw. */
+  code.textContent = String(what || 'unknown error').slice(0, 300);
+  box.append(h, p, code);
+  document.body.appendChild(box);
+}
+
+addEventListener('error', e => reportFatal(e.message || e.error));
+addEventListener('unhandledrejection', e => reportFatal(
+  (e.reason && (e.reason.message || e.reason)) || 'unhandled rejection'));
+
 const TOUCH = matchMedia('(pointer: coarse)').matches;
 const tapWord = TOUCH ? 'Tap' : 'Click';
 
@@ -1557,6 +1604,22 @@ async function analyzeFile(file) {
 
 function initTempoDetect() {
   const input = $('#audioFile');
+
+  /* iOS reads the media wildcard in accept="audio/*" as permission to offer
+     the media pickers - Photos, Camera, Music - behind the file sheet, and
+     tapping one whose Info.plist usage string is missing terminates the app
+     rather than failing politely. PulseRoom only ever wants a file, and it
+     cannot decode a DRM-protected Apple Music track anyway, so on iOS the
+     wildcard is dropped and the sheet offers Files alone.
+
+     Belt and braces: scripts/ios-build.sh now also writes the four usage
+     strings, so an iOS that ignores the narrowed accept asks rather than
+     crashes. Android and desktop keep the wildcard, which is what they
+     filter on. */
+  const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+                 (navigator.platform === 'MacIntel' && 'ontouchend' in document);
+  if (IS_IOS) input.setAttribute('accept', '.mp3,.wav,.ogg,.m4a,.aac,.flac,.aif,.aiff');
+
   $('#detectBtn').addEventListener('click', () => input.click());
   input.addEventListener('change', e => {
     if (e.target.files[0]) analyzeFile(e.target.files[0]);

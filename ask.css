@@ -315,6 +315,15 @@
     transition: transform .34s cubic-bezier(.32,.72,0,1), opacity .24s;
   }
   .ask-list { border-right: none; }
+
+  /* The tab bar is position:fixed and floats over this column, and Ask runs
+     full-bleed (.content.ask-mode sets padding:0), so nothing else reserves
+     its height. Measured at 390x844 with the list scrolled to the end: the
+     last question sat 33px under the bar and the last line of an answer 13px
+     under it, both unreachable. Release standard: the last item on every page
+     clears the tab bar. */
+  .ask-scroll,
+  .ask-answer { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
   .ask-answer { transform: translateX(100%); opacity: 0; pointer-events: none; }
   .ask-wrap.open .ask-list { transform: translateX(-18%); opacity: 0; pointer-events: none; }
   .ask-wrap.open .ask-answer { transform: none; opacity: 1; pointer-events: auto; }
